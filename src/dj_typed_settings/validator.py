@@ -1,12 +1,13 @@
 import logging
 import types
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import MISSING, dataclass, fields
 from difflib import get_close_matches
 from typing import Any, Union, get_args, get_origin, get_type_hints
 
-from django.conf import settings
+from django.conf import global_settings, settings
 from django.core.checks import Error
+from django.core.checks import Warning as CheckWarning
 
 from dj_typed_settings.schema import (
     BaseSchema,
@@ -14,6 +15,10 @@ from dj_typed_settings.schema import (
 )
 
 logger = logging.getLogger(__name__)
+
+# How similar a name must be to a Django setting: high enough to skip `INTERNAL_APPS` (`INTERNAL_IPS`), but low enough
+# to find `DEBG`
+MISSPELLED_CUTOFF = 0.885
 
 
 class SettingsError(ValueError):
@@ -317,6 +322,34 @@ def validate_data_against_schema(
         raise SettingsValidationError(errors)
 
 
+def find_misspelled_settings(names: Iterable[str], ignore_errors: list[str] | None = None) -> list[str]:
+    """
+    Finds settings that look like a misspelled Django setting, e.g. `ALOWED_HOSTS`.
+
+    Projects have their own settings, too, so a name is skipped when the Django setting it looks like is also in
+    `names`, e.g. `ASGI_APPLICATION` and `WSGI_APPLICATION`.
+
+    Args:
+        names: The names of the settings that the project sets.
+        ignore_errors: The names of the settings to skip.
+    """
+    names = set(names)
+    # Django's own settings are included for the versions of Django which have settings that aren't in the schema
+    django_names = {f.name for f in fields(SettingsSchema)} | {name for name in dir(global_settings) if name.isupper()}
+    messages = []
+
+    for name in sorted(names - django_names):
+        if not name.isupper() or name.startswith("_") or is_ignored(name, ignore_errors or []):
+            continue
+
+        matches = get_close_matches(name, django_names, n=1, cutoff=MISSPELLED_CUTOFF)
+
+        if matches and matches[0] not in names:
+            messages.append(f"Unknown setting '{name}'. Did you mean: {matches[0]}?")
+
+    return messages
+
+
 # --- Integrations ---
 
 
@@ -350,6 +383,18 @@ def validate_settings_check(app_configs, **kwargs):  # noqa: ARG001
             )
         )
 
+    names = [name for name in dir(settings) if name.isupper() and settings.is_overridden(name)]
+
+    for message in find_misspelled_settings(names, getattr(settings, "TYPED_SETTINGS_IGNORE_ERRORS", [])):
+        errors.append(
+            CheckWarning(
+                message,
+                hint="Fix the name, or add it to TYPED_SETTINGS_IGNORE_ERRORS if it is your own setting.",
+                obj=settings,
+                id="dj_typed_settings.W001",
+            )
+        )
+
     return errors
 
 
@@ -364,6 +409,11 @@ def validate_settings(settings_module_globals: dict[str, Any]):
         logger.debug("✅ Settings are valid.")
     except Exception as e:
         logger.error(f"❌ INVALID SETTINGS: {e}")
+
+    for message in find_misspelled_settings(
+        settings_module_globals, settings_module_globals.get("TYPED_SETTINGS_IGNORE_ERRORS", [])
+    ):
+        logger.warning(message)
 
 
 def cast_to_type(value: Any, type_hint: Any, list_delimiter: str = ",") -> Any:

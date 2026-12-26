@@ -1,6 +1,21 @@
 # dj-typed-settings
 
-Type checking and IDE autocomplete for Django settings to improve the developer experience.
+Find mistakes in your Django settings, and get autocomplete for them in your IDE.
+
+```python
+# settings.py
+DEBUG = "False"  # a string, so this is true
+ALOWED_HOSTS = ["example.com"]
+DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "USERNAME": "me", "NAME": "db.sqlite3"}}
+```
+
+Django's own checks don't find any issues here. With `dj-typed-settings`, `python manage.py check` does:
+
+```
+'DEBUG' must be bool, got str
+Invalid key 'USERNAME' in DATABASES['default']. Did you mean: USER, NAME?
+Unknown setting 'ALOWED_HOSTS'. Did you mean: ALLOWED_HOSTS?
+```
 
 ## Installation
 
@@ -24,28 +39,33 @@ pip install dj-typed-settings
 
 There are multiple features to help you write better Django settings. They are all optional and opt-in, so you can use as much or as little as you want.
 
-### Runtime type checking
+### Check settings
 
-Ensures your `settings.py` values match the expected types (e.g., `DEBUG` must be `bool`, `TEMPLATES` must be `list`). Also catches typos and invalid keys in complex settings like `DATABASES`, `CACHES`, and `TEMPLATES`.
+Add `dj_typed_settings` to `INSTALLED_APPS` to check the settings when `python manage.py check` or `python manage.py runserver` runs. It doesn't need an IDE, so it also works in CI.
 
 ```python
 # settings.py
 INSTALLED_APPS = [
     ...,
-    "dj_typed_settings",  # required for runtime type checking
+    "dj_typed_settings",
 ]
 ```
 
-This will run a system check when you run `python manage.py runserver` or `python manage.py check` and raise an error if any setting is the incorrect type.
+It finds:
+
+- Values with the wrong type, e.g. `DEBUG` must be a `bool` and `TEMPLATES` must be a `list`. Settings from environment variables are a common cause, because they are always strings.
+- Invalid keys in `DATABASES`, `CACHES`, `TEMPLATES`, and other settings with dictionaries.
+- Names that look like a misspelled Django setting. This is a warning, because it could be your own setting. There is no warning when the Django setting is also set.
 
 #### Configuration
 
-You can ignore specific validation errors in your `settings.py`:
+You can ignore specific errors and warnings in your `settings.py`:
 
 ```python
 TYPED_SETTINGS_IGNORE_ERRORS = [
     "DEBUG",  # Ignore type errors for DEBUG
     "DATABASES.default.ENGINE",  # Ignore specific nested key
+    "LANGUAGE",  # Ignore a setting that looks like a misspelled Django setting
 ]
 ```
 
@@ -68,7 +88,7 @@ There are a number of complex settings that are normally dictionaries. `dj-typed
 
 ```python
 # settings.py
-from dj_typed_settings import DATABASES
+from dj_typed_settings import DATABASE
 
 DATABASES = {
     "default": DATABASE(
@@ -161,10 +181,10 @@ load_env(".env")
 
 ```python
 from os import getenv
-from dj_typed_settings import parse_db_url, parse_cache_url
+from dj_typed_settings import parse_cache_url, parse_database_url
 
 DATABASES = {
-    "default": parse_db_url(getenv("DATABASE_URL"))
+    "default": parse_database_url(getenv("DATABASE_URL"))
 }
 
 CACHES = {
