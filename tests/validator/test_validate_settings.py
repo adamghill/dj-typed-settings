@@ -45,3 +45,29 @@ def test_validate_settings_union_error_clausality(caplog):
     assert "❌ INVALID SETTINGS" in caplog.text
     # It should say it must be a str or Path, not generic "must be list or tuple"
     assert "If 'STATICFILES_DIRS[0]' is specified, it must be a str or Path, but got int" in caplog.text
+
+
+def test_validate_settings_dj_database_url(caplog):
+    """`dj-database-url` always includes `DISABLE_SERVER_SIDE_CURSORS`."""
+    caplog.set_level(logging.DEBUG)
+
+    settings_dict = {
+        "SECRET_KEY": "my-secret-key",
+        "DATABASES": {
+            "default": {
+                "NAME": "foo",
+                "USER": "postgres",
+                "PASSWORD": "",
+                "HOST": "localhost",
+                "PORT": "",
+                "CONN_MAX_AGE": 0,
+                "CONN_HEALTH_CHECKS": False,
+                "DISABLE_SERVER_SIDE_CURSORS": False,
+                "ENGINE": "django.db.backends.postgresql",
+            }
+        },
+    }
+
+    validate_settings(settings_dict)
+
+    assert "✅ Settings are valid." in caplog.text

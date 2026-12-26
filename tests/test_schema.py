@@ -74,6 +74,7 @@ def test_database_schema_defaults():
     assert schema.TIME_ZONE is None
     assert schema.TEST == {}
     assert schema.CONN_HEALTH_CHECKS is False
+    assert schema.DISABLE_SERVER_SIDE_CURSORS is False
 
 
 def test_cache_schema_defaults():
