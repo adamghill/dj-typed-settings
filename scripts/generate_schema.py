@@ -2,6 +2,7 @@ import argparse
 import ast
 import inspect
 import json
+import re
 import sys
 import textwrap
 import urllib.request
@@ -197,11 +198,442 @@ DOCSTRING_OVERRIDES = {
     "DEBUG": """
 A boolean that turns on/off debug mode.
 """.strip(),
+    "INTERNAL_IPS": """
+List of IP addresses, as strings.
+""".strip(),
     "LANGUAGES": """
 A list of all available languages. The list is a list of two-tuples in the
 format (language code, language name) - for example, ('ja', 'Japanese').
 This setting is used to determine which languages are available for language
 selection.
+""".strip(),
+    "LANGUAGE_COOKIE_AGE": """
+The age of the language cookie, in seconds.
+""".strip(),
+    "LANGUAGE_COOKIE_DOMAIN": """
+The domain to use for the language cookie. Set this to a string such as
+``"example.com"`` for cross-domain cookies, or use ``None`` for a standard
+domain cookie.
+
+Be cautious when updating this setting on a production site. If you update
+this setting to enable cross-domain cookies on a site that previously used
+standard domain cookies, existing user cookies that have the old domain
+will not be updated. This will result in site users being unable to switch
+the language as long as these cookies persist. The only safe and reliable
+option to perform the switch is to change the language cookie name
+permanently (via the :setting:`LANGUAGE_COOKIE_NAME` setting) and to add
+a middleware that copies the value from the old cookie to a new one and then
+deletes the old one.
+""".strip(),
+    "LANGUAGE_COOKIE_NAME": """
+The name of the cookie to use for the language cookie. This can be whatever
+you want (as long as it's different from the other cookie names in your
+application). See :doc:`/topics/i18n/index`.
+""".strip(),
+    "LANGUAGE_COOKIE_PATH": """
+The path set on the language cookie. This should either match the URL path of
+your Django installation or be a parent of that path.
+
+This is useful if you have multiple Django instances running under the same
+hostname. They can use different cookie paths and each instance will only see
+its own language cookie.
+
+Be cautious when updating this setting on a production site. If you update this
+setting to use a deeper path than it previously used, existing user cookies
+that have the old path will not be updated. This will result in site users
+being unable to switch the language as long as these cookies persist. The only
+safe and reliable option to perform the switch is to change the language cookie
+name permanently (via the :setting:`LANGUAGE_COOKIE_NAME` setting), and to add
+a middleware that copies the value from the old cookie to a new one and then
+deletes the one.
+""".strip(),
+    "LANGUAGE_COOKIE_SECURE": """
+Whether to use a secure cookie for the language cookie. If this is set to
+``True``, the cookie will be marked as "secure", which means browsers may
+ensure that the cookie is only sent under an HTTPS connection.
+""".strip(),
+    "LANGUAGE_COOKIE_HTTPONLY": """
+Whether to use ``HttpOnly`` flag on the language cookie. If this is set to
+``True``, client-side JavaScript will not be able to access the language
+cookie.
+
+See :setting:`SESSION_COOKIE_HTTPONLY` for details on ``HttpOnly``.
+""".strip(),
+    "LANGUAGE_COOKIE_SAMESITE": """
+The value of the `SameSite`_ flag on the language cookie. This flag prevents
+the cookie from being sent in cross-site requests.
+
+See :setting:`SESSION_COOKIE_SAMESITE` for details about ``SameSite``.
+""".strip(),
+    "ABSOLUTE_URL_OVERRIDES": """
+A dictionary mapping ``"app_label.model_name"`` strings to functions that take
+a model object and return its URL. This is a way of inserting or overriding
+``get_absolute_url()`` methods on a per-installation basis. Example::
+
+    ABSOLUTE_URL_OVERRIDES = {
+        "blogs.blog": lambda o: "/blogs/%s/" % o.slug,
+        "news.story": lambda o: "/stories/%s/%s/" % (o.pub_year, o.slug),
+    }
+
+The model name used in this setting should be all lowercase, regardless of the
+case of the actual model class name.
+""".strip(),
+    "STORAGES": r"""
+A dictionary containing the settings for all storages to be used with Django.
+It is a nested dictionary whose contents map a storage alias to a dictionary
+containing the options for an individual storage.
+
+Storages can have any alias you choose. However, there are two aliases with
+special significance:
+
+* ``default`` for :doc:`managing files </topics/files>`.
+  ``'``:class:`django.core.files.storage.FileSystemStorage`\ ``'`` is the
+  default storage engine.
+* ``staticfiles`` for :doc:`managing static files </ref/contrib/staticfiles>`.
+  ``'``:class:`django.contrib.staticfiles.storage.StaticFilesStorage`\ ``'`` is
+  the default storage engine.
+
+The following is an example ``settings.py`` snippet defining a custom file
+storage called ``example``::
+
+    STORAGES = {
+        # ...
+        "example": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {
+                "location": "/example",
+                "base_url": "/example/",
+            },
+        },
+    }
+
+``OPTIONS`` are passed to the ``BACKEND`` on initialization in ``**kwargs``.
+
+A ready-to-use instance of the storage backends can be retrieved from
+:data:`django.core.files.storage.storages`. Use a key corresponding to the
+backend definition in :setting:`STORAGES`.
+
+.. admonition:: Is my value merged with the default value?
+
+    Defining this setting overrides the default value and is *not* merged with
+    it.
+""".strip(),
+    "DEFAULT_INDEX_TABLESPACE": """
+Default tablespace to use for indexes on fields that don't specify
+one, if the backend supports it (see :doc:`/topics/db/tablespaces`).
+""".strip(),
+    "USE_X_FORWARDED_HOST": """
+A boolean that specifies whether to use the ``X-Forwarded-Host`` header in
+preference to the ``Host`` header. This should only be enabled if a proxy
+which sets this header is in use.
+
+This setting takes priority over :setting:`USE_X_FORWARDED_PORT`. Per
+:rfc:`7239#section-5.3`, the ``X-Forwarded-Host`` header can include the port
+number, in which case you shouldn't use :setting:`USE_X_FORWARDED_PORT`.
+""".strip(),
+    "USE_X_FORWARDED_PORT": """
+A boolean that specifies whether to use the ``X-Forwarded-Port`` header in
+preference to the ``SERVER_PORT`` ``META`` variable. This should only be
+enabled if a proxy which sets this header is in use.
+
+:setting:`USE_X_FORWARDED_HOST` takes priority over this setting.
+""".strip(),
+    "CACHE_MIDDLEWARE_KEY_PREFIX": """
+A string which will be prefixed to the cache keys generated by the :ref:`cache
+middleware <the-per-site-cache>`. This prefix is combined with the
+:setting:`KEY_PREFIX <CACHES-KEY_PREFIX>` setting; it does not replace it.
+
+See :doc:`/topics/cache`.
+""".strip(),
+    "CACHE_MIDDLEWARE_SECONDS": """
+The default integer number of seconds to cache a page for the
+:ref:`cache middleware <the-per-site-cache>`.
+
+See :doc:`/topics/cache`.
+""".strip(),
+    "CACHE_MIDDLEWARE_ALIAS": """
+The cache connection to use for the :ref:`cache middleware
+<the-per-site-cache>`.
+""".strip(),
+    "AUTH_USER_MODEL": """
+The model to use to represent a User. See :ref:`auth-custom-user`.
+
+.. warning::
+    You cannot change the AUTH_USER_MODEL setting during the lifetime of
+    a project (i.e. once you have made and migrated models that depend on it)
+    without serious effort. It is intended to be set at the project start,
+    and the model it refers to must be available in the first migration of
+    the app that it lives in.
+    See :ref:`auth-custom-user` for more details.
+""".strip(),
+    "LOGIN_URL": """
+The URL or :ref:`named URL pattern <naming-url-patterns>` where requests are
+redirected for login when using the
+:func:`~django.contrib.auth.decorators.login_required` decorator,
+:class:`~django.contrib.auth.mixins.LoginRequiredMixin`,
+:class:`~django.contrib.auth.mixins.AccessMixin`, or when
+:class:`~django.contrib.auth.middleware.LoginRequiredMiddleware` is installed.
+""".strip(),
+    "LOGIN_REDIRECT_URL": """
+The URL or :ref:`named URL pattern <naming-url-patterns>` where requests are
+redirected after login when the :class:`~django.contrib.auth.views.LoginView`
+doesn't get a ``next`` GET parameter.
+""".strip(),
+    "SIGNING_BACKEND": """
+The backend used for signing cookies and other data.
+
+See also the :doc:`/topics/signing` documentation.
+""".strip(),
+    "CSRF_COOKIE_AGE": """
+The age of CSRF cookies, in seconds.
+
+The reason for setting a long-lived expiration time is to avoid problems in
+the case of a user closing a browser or bookmarking a page and then loading
+that page from a browser cache. Without persistent cookies, the form submission
+would fail in this case.
+
+Some browsers (specifically Internet Explorer) can disallow the use of
+persistent cookies or can have the indexes to the cookie jar corrupted on disk,
+thereby causing CSRF protection checks to (sometimes intermittently) fail.
+Change this setting to ``None`` to use session-based CSRF cookies, which
+keep the cookies in-memory instead of on persistent storage.
+""".strip(),
+    "CSRF_COOKIE_DOMAIN": """
+The domain to be used when setting the CSRF cookie. This can be useful for
+easily allowing cross-subdomain requests to be excluded from the normal cross
+site request forgery protection. It should be set to a string such as
+``".example.com"`` to allow a POST request from a form on one subdomain to be
+accepted by a view served from another subdomain.
+
+Please note that the presence of this setting does not imply that Django's CSRF
+protection is safe from cross-subdomain attacks by default - please see the
+:ref:`CSRF limitations <csrf-limitations>` section.
+""".strip(),
+    "CSRF_COOKIE_PATH": """
+The path set on the CSRF cookie. This should either match the URL path of your
+Django installation or be a parent of that path.
+
+This is useful if you have multiple Django instances running under the same
+hostname. They can use different cookie paths, and each instance will only see
+its own CSRF cookie.
+""".strip(),
+    "CSRF_COOKIE_SECURE": """
+Whether to use a secure cookie for the CSRF cookie. If this is set to ``True``,
+the cookie will be marked as "secure", which means browsers may ensure that the
+cookie is only sent with an HTTPS connection.
+""".strip(),
+    "CSRF_COOKIE_HTTPONLY": """
+Whether to use ``HttpOnly`` flag on the CSRF cookie. If this is set to
+``True``, client-side JavaScript will not be able to access the CSRF cookie.
+
+Designating the CSRF cookie as ``HttpOnly`` doesn't offer any practical
+protection because CSRF is only to protect against cross-domain attacks. If an
+attacker can read the cookie via JavaScript, they're already on the same domain
+as far as the browser knows, so they can do anything they like anyway. (XSS is
+a much bigger hole than CSRF.)
+
+Although the setting offers little practical benefit, it's sometimes required
+by security auditors.
+
+If you enable this and need to send the value of the CSRF token with an AJAX
+request, your JavaScript must pull the value :ref:`from a hidden CSRF token
+form input <acquiring-csrf-token-from-html>` instead of :ref:`from the cookie
+<acquiring-csrf-token-from-cookie>`.
+
+See :setting:`SESSION_COOKIE_HTTPONLY` for details on ``HttpOnly``.
+""".strip(),
+    "CSRF_COOKIE_SAMESITE": """
+The value of the `SameSite`_ flag on the CSRF cookie. This flag prevents the
+cookie from being sent in cross-site requests.
+
+See :setting:`SESSION_COOKIE_SAMESITE` for details about ``SameSite``.
+""".strip(),
+    "CSRF_HEADER_NAME": """
+The name of the request header used for CSRF authentication.
+
+As with other HTTP headers in ``request.META``, the header name received from
+the server is normalized by converting all characters to uppercase, replacing
+any hyphens with underscores, and adding an ``'HTTP_'`` prefix to the name.
+For example, if your client sends a ``'X-XSRF-TOKEN'`` header, the setting
+should be ``'HTTP_X_XSRF_TOKEN'``.
+""".strip(),
+    "CSRF_TRUSTED_ORIGINS": """
+A list of trusted origins for unsafe requests (e.g. ``POST``).
+
+For requests that include the ``Origin`` header, Django's CSRF protection
+requires that header match the origin present in the ``Host`` header.
+
+For a secure (determined by :meth:`~django.http.HttpRequest.is_secure`) unsafe
+request that doesn't include the ``Origin`` header, the request must include a
+``Referer`` header that matches the origin in the ``Host`` header.
+
+These checks prevent, for example, a ``POST`` request from
+``subdomain.example.com`` from succeeding against ``api.example.com``. If you
+need cross-origin unsafe requests, continuing the example, add
+``'https://subdomain.example.com'`` to this list (and/or ``http://...`` if
+requests originate from an insecure page).
+
+The setting also supports subdomains, so you could add
+``'https://*.example.com'``, for example, to allow access from all subdomains
+of ``example.com``.
+""".strip(),
+    "CSRF_USE_SESSIONS": """
+Whether to store the CSRF token in the user's session instead of in a cookie.
+It requires the use of :mod:`django.contrib.sessions`.
+
+Storing the CSRF token in a cookie (Django's default) is safe, but storing it
+in the session is common practice in other web frameworks and therefore
+sometimes demanded by security auditors.
+
+Since the :ref:`default error views <error-views>` require the CSRF token,
+:class:`~django.contrib.sessions.middleware.SessionMiddleware` must appear in
+:setting:`MIDDLEWARE` before any middleware that may raise an exception to
+trigger an error view (such as :exc:`~django.core.exceptions.PermissionDenied`)
+if you're using ``CSRF_USE_SESSIONS``. See :ref:`middleware-ordering`.
+""".strip(),
+    "SECURE_CONTENT_TYPE_NOSNIFF": """
+If ``True``, the :class:`~django.middleware.security.SecurityMiddleware`
+sets the :ref:`x-content-type-options` header on all responses that do not
+already have it.
+""".strip(),
+    "SECURE_CROSS_ORIGIN_OPENER_POLICY": """
+Unless set to ``None``, the
+:class:`~django.middleware.security.SecurityMiddleware` sets the
+:ref:`cross-origin-opener-policy` header on all responses that do not already
+have it to the value provided.
+""".strip(),
+    "SECURE_HSTS_INCLUDE_SUBDOMAINS": """
+If ``True``, the :class:`~django.middleware.security.SecurityMiddleware` adds
+the ``includeSubDomains`` directive to the
+:ref:`http-strict-transport-security` header. It has no effect unless
+:setting:`SECURE_HSTS_SECONDS` is set to a non-zero value.
+
+.. warning::
+    Setting this incorrectly can irreversibly (for the value of
+    :setting:`SECURE_HSTS_SECONDS`) break your site. Read the
+    :ref:`http-strict-transport-security` documentation first.
+""".strip(),
+    "SECURE_HSTS_PRELOAD": """
+If ``True``, the :class:`~django.middleware.security.SecurityMiddleware` adds
+the ``preload`` directive to the :ref:`http-strict-transport-security`
+header. It has no effect unless :setting:`SECURE_HSTS_SECONDS` is set to a
+non-zero value.
+""".strip(),
+    "SECURE_HSTS_SECONDS": """
+If set to a non-zero integer value, the
+:class:`~django.middleware.security.SecurityMiddleware` sets the
+:ref:`http-strict-transport-security` header on all responses that do not
+already have it.
+
+.. warning::
+    Setting this incorrectly can irreversibly (for some time) break your site.
+    Read the :ref:`http-strict-transport-security` documentation first.
+""".strip(),
+    "SECURE_REDIRECT_EXEMPT": """
+If a URL path matches a regular expression in this list, the request will not
+be redirected to HTTPS. The
+:class:`~django.middleware.security.SecurityMiddleware` strips leading slashes
+from URL paths, so patterns shouldn't include them, e.g.
+``SECURE_REDIRECT_EXEMPT = [r'^no-ssl/$', …]``. If
+:setting:`SECURE_SSL_REDIRECT` is ``False``, this setting has no effect.
+""".strip(),
+    "SECURE_REFERRER_POLICY": """
+If configured, the :class:`~django.middleware.security.SecurityMiddleware` sets
+the :ref:`referrer-policy` header on all responses that do not already have it
+to the value provided.
+""".strip(),
+    "SECURE_SSL_HOST": """
+If a string (e.g. ``secure.example.com``), all SSL redirects will be directed
+to this host rather than the originally-requested host (e.g.
+``www.example.com``). If :setting:`SECURE_SSL_REDIRECT` is ``False``, this
+setting has no effect.
+""".strip(),
+    "SECURE_SSL_REDIRECT": """
+If ``True``, the :class:`~django.middleware.security.SecurityMiddleware`
+:ref:`redirects <ssl-redirect>` all non-HTTPS requests to HTTPS (except for
+those URLs matching a regular expression listed in
+:setting:`SECURE_REDIRECT_EXEMPT`).
+
+.. note::
+
+   If turning this to ``True`` causes infinite redirects, it probably means
+   your site is running behind a proxy and can't tell which requests are secure
+   and which are not. Your proxy likely sets a header to indicate secure
+   requests; you can correct the problem by finding out what that header is and
+   configuring the :setting:`SECURE_PROXY_SSL_HEADER` setting accordingly.
+""".strip(),
+    "EMAIL_HOST_PASSWORD": """
+Password to use for the SMTP server defined in :setting:`EMAIL_HOST`. This
+setting is used in conjunction with :setting:`EMAIL_HOST_USER` when
+authenticating to the SMTP server. If either of these settings is empty,
+Django won't attempt authentication.
+
+See also :setting:`EMAIL_HOST_USER`.
+""".strip(),
+    "EMAIL_USE_TLS": """
+Whether to use a TLS (secure) connection when talking to the SMTP server.
+This is used for explicit TLS connections, generally on port 587. If you are
+experiencing hanging connections, see the implicit TLS setting
+:setting:`EMAIL_USE_SSL`.
+""".strip(),
+    "EMAIL_USE_SSL": """
+Whether to use an implicit TLS (secure) connection when talking to the SMTP
+server. In most email documentation this type of TLS connection is referred
+to as SSL. It is generally used on port 465. If you are experiencing problems,
+see the explicit TLS setting :setting:`EMAIL_USE_TLS`.
+
+Note that :setting:`EMAIL_USE_TLS`/:setting:`EMAIL_USE_SSL` are mutually
+exclusive, so only set one of those settings to ``True``.
+""".strip(),
+    "EMAIL_SSL_CERTFILE": """
+If :setting:`EMAIL_USE_SSL` or :setting:`EMAIL_USE_TLS` is ``True`` and the
+secure connection to the SMTP server requires client authentication, use this
+setting to specify the path to a PEM-formatted certificate chain file, which
+must be used in conjunction with :setting:`EMAIL_SSL_KEYFILE`.
+
+``EMAIL_SSL_CERTFILE`` should not be used with a self-signed server certificate
+or a certificate from a private certificate authority (CA). In such cases, the
+server's certificate (or the root certificate of the private CA) should be
+installed into the system's CA bundle. This can be done by following
+platform-specific instructions for installing a root CA certificate,
+or by using OpenSSL's ``SSL_CERT_FILE`` or ``SSL_CERT_DIR`` environment
+variables to specify a custom certificate bundle (if modifying the system
+bundle is not possible or desired).
+
+For more complex scenarios, the SMTP
+:class:`~django.core.mail.backends.smtp.EmailBackend` can be subclassed to add
+root certificates to its ``ssl_context`` using
+:meth:`python:ssl.SSLContext.load_verify_locations`.
+""".strip(),
+    "EMAIL_SSL_KEYFILE": """
+If :setting:`EMAIL_USE_SSL` or :setting:`EMAIL_USE_TLS` is ``True``, you can
+optionally specify the path to a PEM-formatted private key file for client
+authentication of the SSL connection along with :setting:`EMAIL_SSL_CERTFILE`.
+
+Note that setting :setting:`EMAIL_SSL_CERTFILE` and
+:setting:`EMAIL_SSL_KEYFILE` doesn't result in any certificate checking.
+They're passed to the underlying SSL connection. Please refer to the
+documentation of Python's :meth:`python:ssl.SSLContext.wrap_socket` function
+for details on how the certificate chain file and private key file are handled.
+""".strip(),
+    "EMAIL_TIMEOUT": """
+Specifies a timeout in seconds for blocking operations like the connection
+attempt.
+""".strip(),
+    "TEMPLATES": r"""
+A list containing the settings for all template engines to be used with
+Django. Each item of the list is a dictionary containing the options for an
+individual engine.
+
+Here's a setup that tells the Django template engine to load templates from the
+``templates`` subdirectory inside each installed application::
+
+    TEMPLATES = [
+        {
+            "BACKEND": "django.template.backends.django.DjangoTemplates",
+            "APP_DIRS": True,
+        },
+    ]
 """.strip(),
 }
 
@@ -292,6 +724,61 @@ def get_autocomplete_type(type_hint: str, *, has_default: bool) -> str:
     if " | None" in type_hint:
         type_hint = type_hint.replace(" | None", "")
     return type_hint
+
+
+DOCS_URL = "https://docs.djangoproject.com/en/stable"
+
+# The section title of each label that is linked to without any text
+REF_TITLES = {
+    "auth-custom-user": "Substituting a custom User model",
+    "cross-origin-opener-policy": "Cross-Origin Opener Policy",
+    "http-strict-transport-security": "HTTP Strict Transport Security",
+    "middleware-ordering": "Middleware ordering",
+    "referrer-policy": "Referrer Policy",
+    "x-content-type-options": "X-Content-Type-Options: nosniff",
+}
+
+
+def clean_role(match: re.Match) -> str:
+    """The plain text for an RST role, e.g. :setting:`DEBUG` or :doc:`/topics/cache`."""
+    role, content = match.groups()
+
+    # :role:`Text <target>` -> Text
+    if with_text := re.fullmatch(r"(.+?)\s+<[^>]+>", content, re.DOTALL):
+        return with_text.group(1)
+
+    if role == "doc":
+        return f"{DOCS_URL}{content}/"
+
+    if role == "ref":
+        return REF_TITLES[content]
+
+    if role == "rfc":
+        return f"RFC {content.split('#')[0]}"
+
+    # :class:`~path.to.Class` -> Class
+    if content.startswith("~"):
+        return content.rsplit(".", 1)[-1]
+
+    # :meth:`python:ssl.SSLContext` -> ssl.SSLContext
+    return content.removeprefix("python:")
+
+
+def clean_rst(text: str) -> str:
+    """Turn RST into text that is readable in an IDE."""
+    # Escaped spaces separate markup, but are not shown
+    text = text.replace("\\ ", "")
+    text = re.sub(r":([a-z]+):`([^`]+)`", clean_role, text)
+    # ``content`` -> content
+    text = re.sub(r"``([^`]+)``", r"\1", text)
+    # `Text`_ -> Text
+    text = re.sub(r"`([^`]+)`_", r"\1", text)
+    # .. admonition:: Title -> Title, and .. warning:: -> Warning:
+    text = re.sub(r"^\.\. admonition:: *", "", text, flags=re.MULTILINE)
+    text = re.sub(r"^\.\. (\w+)::$", lambda match: f"{match.group(1).capitalize()}:", text, flags=re.MULTILINE)
+
+    # Example:: -> Example:
+    return re.sub(r"::$", ":", text, flags=re.MULTILINE)
 
 
 def extract_docstring(lines, lineno):
@@ -403,6 +890,8 @@ def generate_schema(url=None):
 
                     # Extract docstring from comments
                     docstring = DOCSTRING_OVERRIDES.get(name) or extract_docstring(source_lines, node.lineno)
+                    if docstring:
+                        docstring = clean_rst(docstring)
 
                     if name in REQUIRED_SETTINGS:
                         has_default = False
@@ -480,12 +969,15 @@ def generate_schema(url=None):
                         wrapped_lines = []
                         for line in lines:
                             if line.strip():
-                                wrapped_lines.extend(textwrap.wrap(line, width=80))
+                                # Keep URLs in one piece
+                                wrapped_lines.extend(
+                                    textwrap.wrap(line, width=80, break_long_words=False, break_on_hyphens=False)
+                                )
                             else:
                                 wrapped_lines.append("")
 
-                        indented_doc = "\n    ".join(wrapped_lines)
-                        field_line += f'\n    r"""\n    {indented_doc}\n    """'
+                        indented_doc = "\n".join(f"    {line}" if line else "" for line in wrapped_lines)
+                        field_line += f'\n    r"""\n{indented_doc}\n    """'
 
                     if has_default:
                         default_fields.append(field_line)

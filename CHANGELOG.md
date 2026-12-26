@@ -4,6 +4,7 @@
 
 - Allow `DISABLE_SERVER_SIDE_CURSORS` in `DATABASES`.
 - Allow `None` for `CONN_MAX_AGE` in `DATABASES`, which keeps connections open.
+- Add documentation for more settings, e.g. cookies, CSRF, and `SECURE_*`, which is shown in the IDE.
 
 ## 0.3.1
 
