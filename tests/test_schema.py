@@ -116,6 +116,13 @@ def test_database_schema_to_dict():
     assert "TIME_ZONE" not in data  # None values excluded
 
 
+def test_database_schema_to_dict_keeps_conn_max_age_none():
+    """`None` keeps connections open, but Django uses `0` when `CONN_MAX_AGE` is missing."""
+    schema = DatabaseSchema(ENGINE="django.db.backends.postgresql", NAME="mydb", CONN_MAX_AGE=None)
+
+    assert schema.to_dict()["CONN_MAX_AGE"] is None
+
+
 def test_settings_schema_init():
     # Only testing that it can be initialized with required fields
     schema = SettingsSchema(
