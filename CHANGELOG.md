@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Warn about settings that look like a misspelled Django setting, e.g. `ALOWED_HOSTS`.
+
 ## 0.3.2
 
 - Allow `DISABLE_SERVER_SIDE_CURSORS` in `DATABASES`.
