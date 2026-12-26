@@ -71,3 +71,16 @@ def test_validate_settings_dj_database_url(caplog):
     validate_settings(settings_dict)
 
     assert "✅ Settings are valid." in caplog.text
+
+
+def test_validate_settings_conn_max_age_none(caplog):
+    caplog.set_level(logging.DEBUG)
+
+    settings_dict = {
+        "SECRET_KEY": "my-secret-key",
+        "DATABASES": {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": "db", "CONN_MAX_AGE": None}},
+    }
+
+    validate_settings(settings_dict)
+
+    assert "✅ Settings are valid." in caplog.text

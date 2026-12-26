@@ -49,8 +49,10 @@ class BaseSchema(MutableMapping):
     """
 
     def to_dict(self) -> dict[str, Any]:
-        # Exclude None values
-        return {k: v for k, v in asdict(self).items() if v is not None}
+        # Exclude None values, except where None means something other than the default
+        keep_none = {f.name for f in fields(self) if f.metadata.get("keep_none")}
+
+        return {k: v for k, v in asdict(self).items() if v is not None or k in keep_none}
 
     def __getitem__(self, key: str) -> Any:
         # Allow dict-like access: settings.DATABASES['default']['ENGINE']
@@ -153,9 +155,9 @@ class DatabaseSchema(BaseSchema):
     """
     Set this to False if you want to disable Django's transaction management and implement your own.
     """
-    CONN_MAX_AGE: int = 0
+    CONN_MAX_AGE: int | None = field(default=0, metadata={"keep_none": True})
     """
-    The lifetime of a database connection, as an integer of seconds.
+    The lifetime of a database connection, as an integer of seconds. Use None to keep connections open.
     """
     OPTIONS: dict[str, Any] = field(default_factory=dict)
     """

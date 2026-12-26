@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Allow `DISABLE_SERVER_SIDE_CURSORS` in `DATABASES`.
+- Allow `None` for `CONN_MAX_AGE` in `DATABASES`, which keeps connections open.
 
 ## 0.3.1
 
