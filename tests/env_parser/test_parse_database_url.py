@@ -9,6 +9,7 @@ DB_DEFAULTS = {
     "OPTIONS": {},
     "TEST": {},
     "CONN_HEALTH_CHECKS": False,
+    "DISABLE_SERVER_SIDE_CURSORS": False,
 }
 
 CACHE_DEFAULTS = {

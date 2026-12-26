@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Allow `DISABLE_SERVER_SIDE_CURSORS` in `DATABASES`.
+
 ## 0.3.1
 
 - Allow `str` or `Path` for database `NAME` for sqlite.

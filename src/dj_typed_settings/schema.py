@@ -173,6 +173,10 @@ class DatabaseSchema(BaseSchema):
     """
     If set to True, existing persistent database connections will be health checked before they are reused.
     """
+    DISABLE_SERVER_SIDE_CURSORS: bool = False
+    """
+    Set this to True to disable server-side cursors with QuerySet.iterator(). Only used by PostgreSQL.
+    """
 
 
 @dataclass
