@@ -8,6 +8,7 @@
 - Fix defaults which were different from Django's in `dj_typed_settings.defaults`: `CACHES`, `CSRF_COOKIE_AGE`, `PASSWORD_RESET_TIMEOUT`, `SESSION_COOKIE_AGE`, `STORAGES`, and `TASKS`.
 - Remove deprecated settings, e.g. `EMAIL_HOST`, from `dj_typed_settings.defaults`, because Django 6.1 warns about them.
 - Use the descriptions in Django's documentation for all settings.
+- Fix deprecation warnings from the settings check on Django 6.1 for `EMAIL_*` settings that the project doesn't use.
 
 ## 0.4.0
 

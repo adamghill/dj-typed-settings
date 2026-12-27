@@ -1,5 +1,6 @@
 import logging
 import types
+import warnings
 from collections.abc import Iterable, Mapping
 from dataclasses import MISSING, dataclass, fields
 from difflib import get_close_matches
@@ -358,7 +359,12 @@ def validate_settings_check(app_configs, **kwargs):  # noqa: ARG001
     logger.debug("Validating Settings...")
 
     try:
-        current_settings = {key: getattr(settings, key) for key in dir(settings) if key.isupper()}
+        # Django warns when a deprecated setting is read, even if the project doesn't set it
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            warnings.simplefilter("ignore", PendingDeprecationWarning)
+            current_settings = {key: getattr(settings, key) for key in dir(settings) if key.isupper()}
+
         ignore_errors = getattr(settings, "TYPED_SETTINGS_IGNORE_ERRORS", [])
 
         validate_data_against_schema(current_settings, SettingsSchema, ignore_errors=ignore_errors)
