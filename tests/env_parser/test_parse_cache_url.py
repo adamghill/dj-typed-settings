@@ -1,4 +1,5 @@
 import pytest
+from django.core.cache import CacheHandler
 
 from dj_typed_settings.env_parser import parse_cache_url
 
@@ -98,3 +99,12 @@ def test_parse_cache_url_empty():
 
     with pytest.raises(AssertionError, match="URL is required"):
         parse_cache_url(None)  # type: ignore
+
+
+def test_cache_works_with_django():
+    caches = CacheHandler({"default": parse_cache_url("locmemcache://test")})
+
+    caches["default"].set("key", "value")
+
+    assert caches["default"].get("key") == "value"
+    assert caches["default"].default_timeout == 300
