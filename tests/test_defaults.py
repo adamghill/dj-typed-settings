@@ -1,3 +1,4 @@
+import runpy
 from pathlib import Path
 from typing import get_type_hints
 
@@ -29,13 +30,22 @@ def test_defaults_content():
     pass
 
 
-def test_defaults_match_django():
+def test_defaults_match_installed_django():
     names = [name for name in dir(global_settings) if name.isupper() and hasattr(defaults, name)]
-    different = {name for name in names if getattr(defaults, name) != getattr(global_settings, name)}
 
-    # These are different in older versions of Django
     assert len(names) > 100
-    assert different <= {"DEFAULT_AUTO_FIELD", "LANGUAGES", "LANGUAGES_BIDI"}
+    assert {name for name in names if getattr(defaults, name) != getattr(global_settings, name)} == set()
+    assert defaults.CACHES is not global_settings.CACHES
+
+
+def test_defaults_in_older_django(monkeypatch):
+    monkeypatch.setattr(global_settings, "USE_TZ", False)
+    monkeypatch.setattr(global_settings, "DEFAULT_FILE_STORAGE", "storage", raising=False)
+
+    values = runpy.run_path(defaults.__file__)
+
+    assert values["USE_TZ"] is False
+    assert "STORAGES" not in values
 
 
 def test_defaults_docstrings_in_file():
