@@ -64,14 +64,10 @@ Users can bypass validation using `TYPED_SETTINGS_IGNORE_ERRORS` (list of string
 ## Commands
 
 ### Schema Generation
-To regenerate `src/dj_typed_settings/schema.py` and `src/dj_typed_settings/defaults.py`:
+When there is a new version of Django, regenerate `src/dj_typed_settings/schema.py` and `src/dj_typed_settings/defaults.py`:
 
 ```bash
-uv run scripts/generate_schema.py
+just generate
 ```
 
-This reads from the installed Django version. To use a specific version from a URL:
-
-```bash
-uv run scripts/generate_schema.py --url https://raw.githubusercontent.com/django/django/stable/4.2.x/django/conf/global_settings.py
-```
+It installs the newest version of Django for the names and default values, and downloads its documentation for the descriptions and the keys of settings with dictionaries. Then it prints what changed. For each `Needs a type`, add the setting to `TYPES` in `scripts/generate_schema.py` and run it again. Until then, any value is allowed.

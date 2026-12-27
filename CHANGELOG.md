@@ -3,6 +3,11 @@
 ## Unreleased
 
 - Fix `CACHE(TIMEOUT=None)`, which used the default timeout instead of never expiring.
+- Update the settings to Django 6.1, e.g. `MAILERS`, and add settings without a default, e.g. `ROOT_URLCONF` and `SITE_ID`.
+- Allow `None` for all settings where Django does, e.g. `FILE_UPLOAD_PERMISSIONS`, and a list for `LOCATION` in `CACHES`.
+- Fix defaults which were different from Django's in `dj_typed_settings.defaults`: `CACHES`, `CSRF_COOKIE_AGE`, `PASSWORD_RESET_TIMEOUT`, `SESSION_COOKIE_AGE`, `STORAGES`, and `TASKS`.
+- Remove deprecated settings, e.g. `EMAIL_HOST`, from `dj_typed_settings.defaults`, because Django 6.1 warns about them.
+- Use the descriptions in Django's documentation for all settings.
 
 ## 0.4.0
 
