@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - Warn about settings that look like a misspelled Django setting, e.g. `ALOWED_HOSTS`.
 - Fix `parse_cache_url`, which raised an `AttributeError` when Django used the cache.
