@@ -1,8 +1,10 @@
 import logging
+import warnings
 
 import pytest
 from django.test import override_settings
 
+from dj_typed_settings import validator
 from dj_typed_settings.validator import find_misspelled_settings, validate_settings, validate_settings_check
 
 
@@ -54,3 +56,22 @@ def test_validate_settings(caplog):
         validate_settings({"SECRET_KEY": "key", "ALOWED_HOSTS": []})
 
     assert "Unknown setting 'ALOWED_HOSTS'. Did you mean: ALLOWED_HOSTS?" in caplog.text
+
+
+def test_check_does_not_warn_about_deprecated_settings(monkeypatch):
+    class Settings:
+        @property
+        def EMAIL_HOST(self):  # noqa: N802
+            warnings.warn("The EMAIL_HOST setting is deprecated.", DeprecationWarning, stacklevel=2)
+            return "localhost"
+
+        def is_overridden(self, name):  # noqa: ARG002
+            return False
+
+    monkeypatch.setattr(validator, "settings", Settings())
+
+    with warnings.catch_warnings(record=True) as messages:
+        warnings.simplefilter("always")
+        validate_settings_check(None)
+
+    assert messages == []
