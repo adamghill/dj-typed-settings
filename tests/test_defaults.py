@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import get_type_hints
 
+from django.conf import global_settings
+
 from dj_typed_settings import defaults
 
 
@@ -25,6 +27,15 @@ def test_defaults_content():
     # Check for docstrings (which are just comments in the file, but we can check if the file content has them)
     # Or just check that the variable is defined. Docstrings are not runtime accessible variables.
     pass
+
+
+def test_defaults_match_django():
+    names = [name for name in dir(global_settings) if name.isupper() and hasattr(defaults, name)]
+    different = {name for name in names if getattr(defaults, name) != getattr(global_settings, name)}
+
+    # These are different in older versions of Django
+    assert len(names) > 100
+    assert different <= {"DEFAULT_AUTO_FIELD", "LANGUAGES", "LANGUAGES_BIDI"}
 
 
 def test_defaults_docstrings_in_file():

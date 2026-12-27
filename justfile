@@ -10,3 +10,7 @@ _default:
 # Grab default `adamghill.justfile` from GitHub
 fetch:
   curl https://raw.githubusercontent.com/adamghill/dotfiles/master/just/justfile > adamghill.justfile
+
+# Update the schema and defaults to the newest version of Django
+generate:
+  uv run --upgrade scripts/generate_schema.py

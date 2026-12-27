@@ -50,4 +50,4 @@ def test_docstrings_in_schema():
 
     source = inspect.getsource(SettingsSchema)
     assert '"""' in source
-    assert "A secret key for this particular Django installation" in source
+    assert "A secret key for a particular Django installation" in source

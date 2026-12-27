@@ -85,7 +85,7 @@ def test_cache_schema_defaults():
     assert schema.OPTIONS == {}
     assert schema.KEY_PREFIX is None
     assert schema.KEY_FUNCTION is None
-    assert schema.VERSION is None
+    assert schema.VERSION == 1
 
 
 def test_auth_password_validator_schema():
