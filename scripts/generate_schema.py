@@ -120,6 +120,23 @@ class AuthPasswordValidatorSchema(BaseSchema):
     """
 '''
 
+# Added to the end of defaults.py. The names start with an underscore to leave them out of `import *`.
+INSTALLED_DEFAULTS = """
+# Some defaults are different between versions of Django, so use the ones from the installed version. They are copied
+# because a project can change them, e.g. `CACHES["default"]["TIMEOUT"] = 60`.
+globals().update(
+    {
+        _name: _deepcopy(getattr(_global_settings, _name))
+        for _name in list(globals())
+        if _name.isupper() and hasattr(_global_settings, _name)
+    }
+)
+
+# Django 4.2 doesn't allow `STORAGES` together with the settings it replaced
+if hasattr(_global_settings, "DEFAULT_FILE_STORAGE"):
+    del STORAGES
+"""
+
 BASE_SCHEMA = '''
 class BaseSchema(MutableMapping):
     """
@@ -440,10 +457,13 @@ def generate(docs: dict[str, Setting], values: dict[str, Any], version: str) -> 
             header,
             '"""\n',
             "from __future__ import annotations\n",
+            "from copy import deepcopy as _deepcopy",
             "from pathlib import Path",
             "from typing import Any  # noqa: F401\n",
+            "from django.conf import global_settings as _global_settings\n",
             f"from dj_typed_settings.schema import {', '.join(schema_names)}\n",
             *defaults,
+            INSTALLED_DEFAULTS,
         ]
     )
 
