@@ -115,7 +115,9 @@ def CACHE(
         "django.core.cache.backends.redis.RedisCache",
     ],
     LOCATION: Annotated[str | None, "The location of the cache to use."] = None,
-    TIMEOUT: Annotated[int | None, "The number of seconds before a cache entry is considered stale."] = None,
+    TIMEOUT: Annotated[
+        int | None, "The number of seconds before a cache entry is considered stale. Use None to never expire."
+    ] = 300,
     KEY_PREFIX: Annotated[
         str | None, "A string that will be automatically included (prepended) to all cache keys."
     ] = None,
@@ -129,7 +131,9 @@ def CACHE(
 def CACHE(
     BACKEND: str,
     LOCATION: Annotated[str | None, "The location of the cache to use."] = None,
-    TIMEOUT: Annotated[int | None, "The number of seconds before a cache entry is considered stale."] = None,
+    TIMEOUT: Annotated[
+        int | None, "The number of seconds before a cache entry is considered stale. Use None to never expire."
+    ] = 300,
     KEY_PREFIX: Annotated[
         str | None, "A string that will be automatically included (prepended) to all cache keys."
     ] = None,
@@ -142,7 +146,9 @@ def CACHE(
 def CACHE(
     BACKEND: CacheBackendType | str,
     LOCATION: Annotated[str | None, "The location of the cache to use."] = None,
-    TIMEOUT: Annotated[int | None, "The number of seconds before a cache entry is considered stale."] = None,
+    TIMEOUT: Annotated[
+        int | None, "The number of seconds before a cache entry is considered stale. Use None to never expire."
+    ] = 300,
     KEY_PREFIX: Annotated[
         str | None, "A string that will be automatically included (prepended) to all cache keys."
     ] = None,

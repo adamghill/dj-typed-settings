@@ -81,7 +81,7 @@ def test_cache_schema_defaults():
     schema = CacheSchema(BACKEND="django.core.cache.backends.locmem.LocMemCache")
     assert schema.BACKEND == "django.core.cache.backends.locmem.LocMemCache"
     assert schema.LOCATION is None
-    assert schema.TIMEOUT is None
+    assert schema.TIMEOUT == 300
     assert schema.OPTIONS == {}
     assert schema.KEY_PREFIX is None
     assert schema.KEY_FUNCTION is None

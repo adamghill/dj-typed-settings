@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix `CACHE(TIMEOUT=None)`, which used the default timeout instead of never expiring.
+
 ## 0.4.0
 
 - Warn about settings that look like a misspelled Django setting, e.g. `ALOWED_HOSTS`.
