@@ -4,6 +4,7 @@ from django.core.cache import CacheHandler
 from dj_typed_settings.env_parser import parse_cache_url
 
 CACHE_DEFAULTS = {
+    "TIMEOUT": 300,
     "OPTIONS": {},
 }
 

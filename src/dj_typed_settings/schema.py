@@ -195,9 +195,9 @@ class CacheSchema(BaseSchema):
     """
     The location of the cache to use.
     """
-    TIMEOUT: int | None = None
+    TIMEOUT: int | None = field(default=300, metadata={"keep_none": True})
     """
-    The number of seconds before a cache entry is considered stale.
+    The number of seconds before a cache entry is considered stale. Use None to never expire.
     """
     OPTIONS: dict[str, Any] = field(default_factory=dict)
     """

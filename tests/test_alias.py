@@ -1,4 +1,5 @@
 import pytest
+from django.core.cache import CacheHandler
 
 from dj_typed_settings.alias import (
     AUTH_PASSWORD_VALIDATOR,
@@ -53,6 +54,13 @@ def test_cache_alias_missing_backend():
     with pytest.raises(TypeError) as exc:
         CACHE(LOCATION="loc")
     assert "missing 1 required positional argument" in str(exc.value)
+
+
+@pytest.mark.parametrize("kwargs, expected", [({}, 300), ({"TIMEOUT": 0}, 0), ({"TIMEOUT": None}, None)])
+def test_cache_alias_timeout(kwargs, expected):
+    data = CACHE(BACKEND="django.core.cache.backends.locmem.LocMemCache", **kwargs)
+
+    assert CacheHandler({"default": data})["default"].default_timeout == expected
 
 
 def test_auth_password_validator_alias():
